@@ -713,3 +713,35 @@ body { background: linear-gradient(180deg, #f2faff 0%, #fbfdfe 36%, #f4faff 100%
 .photobooth-btn { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:11px 16px; border:1px solid #d8e5eb; border-radius:24px; background:#fff; color:#19374a; font:700 11px var(--sans); cursor:pointer; text-decoration:none; }
 .photobooth-btn.primary { border-color:#19374a; background:#19374a; color:#fff; }.photobooth-btn:disabled { opacity:.45; cursor:not-allowed; }.photobooth-btn[hidden] { display:none; }.photobooth-privacy { margin:12px 0 0; text-align:center; font-size:10px; }
 @media(max-width:600px){.photobooth-modal{padding:8px;align-items:flex-end}.photobooth-dialog{max-height:96vh;padding:15px;border-radius:20px 20px 12px 12px}.photobooth-dialog-head h2{font-size:23px}.photobooth-stage{width:min(100%,310px)}.photobooth-btn{flex:1 1 calc(50% - 8px);padding-inline:10px}}
+
+
+/* Photobooth Natal 2026: frame pilihan putih dan baby blue */
+.photobooth-frame-picker{margin:18px 0 12px}
+.photobooth-step-label{margin:0 0 10px;color:#6e8998;font-size:10px;font-weight:800;letter-spacing:.14em}
+.photobooth-frame-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.frame-choice{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px;border:1px solid #dce8ed;border-radius:15px;background:#fff;color:#24445a;cursor:pointer;font:inherit}
+.frame-choice.is-selected{border:2px solid #4b9fc2;box-shadow:0 0 0 3px rgba(75,159,194,.12)}
+.frame-choice>strong{font-size:12px}.frame-choice>small{font-size:10px;color:#71808a}
+.frame-swatch{width:100%;aspect-ratio:4/3;border:5px solid #fff;outline:1px solid #d9e5ea;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 5px;text-align:center;box-shadow:inset 0 0 0 2px currentColor}
+.frame-swatch b{font:700 11px Georgia,serif;letter-spacing:.05em}.frame-swatch small{font-size:8px;font-weight:800;letter-spacing:.08em}
+.frame-swatch-white{background:#fff;color:#24445a;border-color:#f5f8fa}
+.frame-swatch-blue{background:#ccebf6;color:#174765;border-color:#ccebf6}
+.photobooth-stage{background:#152c3a}
+.photobooth-stage video{transform:scaleX(-1)}
+.photobooth-stage[data-frame="white"]{border:10px solid #fff;outline:1px solid #dce8ed}
+.photobooth-stage[data-frame="blue"]{border:10px solid #ccebf6;outline:1px solid #8fc8df}
+.photobooth-live-overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:16px 8px;pointer-events:none;color:#24445a;text-align:center}
+.photobooth-live-overlay:before{content:"";position:absolute;inset:5px;border:1px solid currentColor;opacity:.45}
+.live-frame-top{font:700 clamp(10px,2.4vw,16px) Georgia,serif;letter-spacing:.06em;background:rgba(255,255,255,.86);padding:5px 9px;border-radius:4px}
+.live-frame-bottom{font:800 clamp(8px,2vw,12px) Arial,sans-serif;letter-spacing:.08em;background:rgba(255,255,255,.9);padding:6px 9px;border-radius:4px}
+.photobooth-stage[data-frame="blue"] .photobooth-live-overlay{color:#174765}
+.photobooth-stage[data-frame="blue"] .live-frame-top,.photobooth-stage[data-frame="blue"] .live-frame-bottom{background:rgba(204,235,246,.92)}
+.photobooth-countdown{position:absolute;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:800 clamp(72px,20vw,120px) Arial,sans-serif;text-shadow:0 3px 25px rgba(0,0,0,.65);pointer-events:none}
+.photobooth-countdown:empty{display:none}
+.photobooth-countdown.count-pop{animation:photoCountPop .85s ease both}
+@keyframes photoCountPop{0%{opacity:0;transform:scale(1.5)}25%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.85)}}
+.photobooth-stage img#photoboothResult{object-fit:contain;background:#edf7fa}
+.photobooth-progress{display:flex;flex-direction:column;gap:7px;margin:10px 0 14px;color:#547080;font-size:11px;font-weight:700}
+.photobooth-progress[hidden]{display:none}
+.photobooth-progress-track{height:6px;overflow:hidden;border-radius:9px;background:#e6eef2}
+.photobooth-progress-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#b9dce9,#4c9fc4);transition:width .25s ease}
