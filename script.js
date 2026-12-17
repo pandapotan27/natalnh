@@ -200,17 +200,142 @@ window.addEventListener("load", () => {
     }, 1400);
 });
 
-/* Photobooth Digital - kamera dan komposisi frame */
+/* Photobooth Natal: dua pilihan warna frame, tiga foto, countdown 3 detik */
 (() => {
- const modal=document.getElementById('digitalPhotobooth'); if(!modal)return;
- const el=id=>document.getElementById(id);
- const openButton=el('digitalPhotoboothOpen'),closeButton=el('photoboothClose'),video=el('photoboothVideo'),frame=el('photoboothFrame'),result=el('photoboothResult'),stage=el('photoboothStage'),startButton=el('photoboothStart'),switchButton=el('photoboothSwitch'),captureButton=el('photoboothCapture'),retakeButton=el('photoboothRetake'),downloadButton=el('photoboothDownload'),errorBox=el('photoboothError');
- let stream=null,facingMode='user',capturedUrl=null;
- function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;stage.classList.remove('is-live');startButton.disabled=false;captureButton.disabled=true;switchButton.disabled=true;}
- async function startCamera(){errorBox.textContent='';if(!navigator.mediaDevices?.getUserMedia){errorBox.textContent='Browser tidak mendukung kamera. Buka website melalui HTTPS atau localhost.';return;}stopCamera();try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facingMode},width:{ideal:1080},height:{ideal:1920}}});video.srcObject=stream;await video.play();stage.classList.add('is-live');startButton.disabled=true;captureButton.disabled=false;switchButton.disabled=false;}catch(err){console.error('Akses kamera gagal:',err);errorBox.textContent=err.name==='NotAllowedError'?'Izin kamera ditolak. Izinkan akses kamera melalui pengaturan browser.':'Kamera tidak dapat dibuka. Pastikan kamera tidak sedang digunakan aplikasi lain.';}}
- function openModal(e){e?.preventDefault();modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
- function closeModal(){stopCamera();modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';if(capturedUrl)URL.revokeObjectURL(capturedUrl);capturedUrl=null;result.removeAttribute('src');stage.classList.remove('has-result');retakeButton.hidden=true;downloadButton.hidden=true;startButton.hidden=false;startButton.disabled=false;errorBox.textContent='';}
- openButton.addEventListener('click',openModal);closeButton.addEventListener('click',closeModal);modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))closeModal();});startButton.addEventListener('click',startCamera);switchButton.addEventListener('click',async()=>{facingMode=facingMode==='user'?'environment':'user';await startCamera();});
- captureButton.addEventListener('click',async()=>{if(!video.videoWidth||!video.videoHeight)return;errorBox.textContent='';const width=1152,height=2048,canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d'),sourceRatio=video.videoWidth/video.videoHeight,targetRatio=width/height;let sx=0,sy=0,sw=video.videoWidth,sh=video.videoHeight;if(sourceRatio>targetRatio){sw=video.videoHeight*targetRatio;sx=(video.videoWidth-sw)/2;}else{sh=video.videoWidth/targetRatio;sy=(video.videoHeight-sh)/2;}ctx.save();if(facingMode==='user'){ctx.translate(width,0);ctx.scale(-1,1);}ctx.drawImage(video,sx,sy,sw,sh,0,0,width,height);ctx.restore();try{if(!frame.complete)await new Promise((resolve,reject)=>{frame.onload=resolve;frame.onerror=reject;});ctx.drawImage(frame,0,0,width,height);canvas.toBlob(blob=>{if(!blob){errorBox.textContent='Foto gagal diproses. Silakan coba lagi.';return;}if(capturedUrl)URL.revokeObjectURL(capturedUrl);capturedUrl=URL.createObjectURL(blob);result.src=capturedUrl;stage.classList.add('has-result');captureButton.disabled=true;retakeButton.hidden=false;downloadButton.href=capturedUrl;downloadButton.hidden=false;startButton.hidden=true;},'image/png');}catch(err){console.error(err);errorBox.textContent='Frame gagal dimuat. Pastikan file frame ada di folder assets.';}});
- retakeButton.addEventListener('click',()=>{stage.classList.remove('has-result');captureButton.disabled=false;retakeButton.hidden=true;downloadButton.hidden=true;startButton.hidden=true;if(capturedUrl)URL.revokeObjectURL(capturedUrl);capturedUrl=null;});
+  const modal = document.getElementById('digitalPhotobooth');
+  if (!modal) return;
+  const el = id => document.getElementById(id);
+  const openButton = el('digitalPhotoboothOpen'), closeButton = el('photoboothClose');
+  const video = el('photoboothVideo'), stage = el('photoboothStage'), result = el('photoboothResult');
+  const startButton = el('photoboothStart'), switchButton = el('photoboothSwitch');
+  const captureButton = el('photoboothCapture'), retakeButton = el('photoboothRetake');
+  const downloadButton = el('photoboothDownload'), errorBox = el('photoboothError');
+  const countdown = el('photoboothCountdown'), picker = el('photoboothFramePicker');
+  const progress = el('photoboothProgress'), progressText = el('photoboothProgressText');
+  const progressBar = el('photoboothProgressBar');
+  let stream = null, facingMode = 'user', selectedFrame = 'white', shots = [];
+  let timer = null, capturedUrl = null, busy = false;
+
+  const palettes = {
+    white: { bg:'#ffffff', ink:'#24445a', accent:'#a9d9e8' },
+    blue: { bg:'#ccebf6', ink:'#174765', accent:'#ffffff' }
+  };
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null; video.srcObject = null; stage.classList.remove('is-live');
+    startButton.disabled = false; switchButton.disabled = true; captureButton.disabled = true;
+  }
+  function clearResult() {
+    if (capturedUrl) URL.revokeObjectURL(capturedUrl);
+    capturedUrl = null; result.removeAttribute('src'); result.style.display = 'none'; stage.classList.remove('has-result');
+    downloadButton.hidden = true; retakeButton.hidden = true;
+  }
+  function resetSession() {
+    clearTimeout(timer); countdown.textContent = ''; shots = []; busy = false;
+    progress.hidden = true; progressText.textContent = 'Foto 0 dari 3'; progressBar.style.width = '0%';
+    captureButton.textContent = 'Mulai 3 Foto'; captureButton.hidden = false;
+    captureButton.disabled = !stream; picker.hidden = false;
+    startButton.hidden = false; switchButton.hidden = false; clearResult();
+  }
+  function closeModal() {
+    stopCamera(); resetSession(); modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden','true'); document.body.style.overflow = ''; errorBox.textContent = '';
+  }
+  async function startCamera() {
+    errorBox.textContent = '';
+    if (!navigator.mediaDevices?.getUserMedia) {
+      errorBox.textContent = 'Kamera membutuhkan HTTPS atau localhost. Buka website melalui koneksi aman.'; return;
+    }
+    stopCamera();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:720}}});
+      video.srcObject = stream; await video.play(); stage.classList.add('is-live');
+      startButton.hidden = true; switchButton.disabled = false; captureButton.disabled = false;
+      picker.hidden = true; stage.dataset.frame = selectedFrame;
+    } catch (err) {
+      console.error(err); errorBox.textContent = 'Kamera tidak dapat diakses. Periksa izin kamera pada browser.';
+      stopCamera();
+    }
+  }
+  function selectFrame(name) {
+    selectedFrame = name; stage.dataset.frame = name;
+    modal.querySelectorAll('.frame-choice').forEach(btn => {
+      const active = btn.dataset.frame === name;
+      btn.classList.toggle('is-selected',active); btn.setAttribute('aria-pressed',String(active));
+    });
+  }
+  function takeSnapshot() {
+    const w=900,h=1200,canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+    const ctx=canvas.getContext('2d'), target=w/h, ratio=video.videoWidth/video.videoHeight;
+    let sw,sh,sx,sy;
+    if (ratio>target) { sh=video.videoHeight; sw=sh*target; sx=(video.videoWidth-sw)/2; sy=0; }
+    else { sw=video.videoWidth; sh=sw/target; sx=0; sy=(video.videoHeight-sh)/2; }
+    if (facingMode==='user') { ctx.save(); ctx.translate(w,0); ctx.scale(-1,1); ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h); ctx.restore(); }
+    else ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h);
+    return canvas;
+  }
+  const wait = ms => new Promise(resolve => { timer=setTimeout(resolve,ms); });
+
+  async function takeThreePhotos() {
+    if (busy || !stream) return;
+    busy=true; clearResult(); shots=[]; captureButton.disabled=true; switchButton.disabled=true;
+    startButton.hidden=true; progress.hidden=false;
+    for (let i=0;i<3;i++) {
+      progressText.textContent=`Bersiap · Foto ${i+1} dari 3`;
+      for (let n=3;n>=1;n--) {
+        countdown.textContent=String(n); countdown.classList.remove('count-pop');
+        void countdown.offsetWidth; countdown.classList.add('count-pop'); await wait(1000);
+      }
+      countdown.textContent='CHEESE!'; await wait(250);
+      shots.push(takeSnapshot()); countdown.textContent='';
+      progressBar.style.width=`${(i+1)/3*100}%`;
+      progressText.textContent=`Foto ${i+1} dari 3 berhasil`;
+      if (i<2) await wait(650);
+    }
+    createStrip();
+  }
+  function createStrip() {
+    const p=palettes[selectedFrame], width=1200, margin=58, gap=26, photoW=width-margin*2;
+    const photoH=650, headerH=235, footerH=245;
+    const height=margin+headerH+gap+photoH*3+gap*2+footerH+margin;
+    const canvas=document.createElement('canvas'); canvas.width=width; canvas.height=height;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=p.bg; ctx.fillRect(0,0,width,height);
+    ctx.strokeStyle=p.ink; ctx.lineWidth=5; ctx.strokeRect(22,22,width-44,height-44);
+    ctx.strokeStyle=p.accent; ctx.lineWidth=3; ctx.strokeRect(36,36,width-72,height-72);
+    ctx.textAlign='center'; ctx.fillStyle=p.ink; ctx.font='700 64px Georgia,serif';
+    ctx.fillText('MERRY CHRISTMAS',width/2,margin+82);
+    ctx.font='600 32px Arial,sans-serif'; ctx.fillText('NHKBP PURWAKARTA 2026',width/2,margin+142);
+    ctx.fillStyle=p.accent; ctx.fillRect(width/2-100,margin+170,200,5);
+    let y=margin+headerH;
+    shots.forEach(shot=>{
+      ctx.save(); ctx.shadowColor='rgba(20,55,75,.16)'; ctx.shadowBlur=18; ctx.fillStyle='#fff';
+      ctx.fillRect(margin-8,y-8,photoW+16,photoH+16); ctx.restore();
+      ctx.drawImage(shot,margin,y,photoW,photoH);
+      ctx.strokeStyle=p.ink; ctx.lineWidth=4; ctx.strokeRect(margin,y,photoW,photoH);
+      y+=photoH+gap;
+    });
+    ctx.textAlign='center'; ctx.fillStyle=p.ink; ctx.font='700 30px Arial,sans-serif';
+    ctx.fillText('TERANG DI TENGAH KEGELAPAN',width/2,y+72);
+    ctx.font='italic 28px Georgia,serif'; ctx.fillText('Yohanes 1:5',width/2,y+118);
+    ctx.font='600 22px Arial,sans-serif'; ctx.fillText('NATAL NHKBP PURWAKARTA · 2026',width/2,y+165);
+    canvas.toBlob(blob=>{
+      if(!blob){errorBox.textContent='Hasil foto gagal dibuat. Silakan coba kembali.';busy=false;captureButton.disabled=false;return;}
+      clearResult(); capturedUrl=URL.createObjectURL(blob); result.src=capturedUrl;
+      stage.classList.add('has-result'); downloadButton.href=capturedUrl; downloadButton.hidden=false;
+      retakeButton.hidden=false; captureButton.hidden=true; switchButton.hidden=true;
+      progressText.textContent='Selesai · 3 foto berhasil digabung'; countdown.textContent=''; busy=false;
+    },'image/png');
+  }
+  openButton?.addEventListener('click',e=>{e.preventDefault();modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';});
+  closeButton.addEventListener('click',closeModal);
+  modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('is-open'))closeModal();});
+  modal.querySelectorAll('.frame-choice').forEach(btn=>btn.addEventListener('click',()=>selectFrame(btn.dataset.frame)));
+  startButton.addEventListener('click',startCamera);
+  switchButton.addEventListener('click',async()=>{facingMode=facingMode==='user'?'environment':'user';await startCamera();});
+  captureButton.addEventListener('click',takeThreePhotos);
+  retakeButton.addEventListener('click',()=>{resetSession();stage.dataset.frame=selectedFrame;startCamera();});
+  downloadButton.addEventListener('click',()=>{downloadButton.download=`Photobooth-NHKBPPurwakarta-2026-${selectedFrame}.png`;});
+  selectFrame('white');
 })();
