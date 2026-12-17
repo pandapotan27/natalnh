@@ -296,11 +296,31 @@
 
 <div class="photobooth-modal" id="digitalPhotobooth" aria-hidden="true">
   <div class="photobooth-dialog" role="dialog" aria-modal="true" aria-labelledby="digitalPhotoboothTitle">
-    <div class="photobooth-dialog-head"><div><span class="photobooth-info-kicker">NATAL NHKBP PURWAKARTA 2026</span><h2 id="digitalPhotoboothTitle">Photobooth Digital</h2></div><button class="photobooth-close" id="photoboothClose" type="button" aria-label="Tutup photobooth">×</button></div>
-    <p class="photobooth-help" id="photoboothHelp">Aktifkan kamera, atur posisi, lalu ambil foto dengan frame THE DAY.</p>
-    <div class="photobooth-stage" id="photoboothStage"><video id="photoboothVideo" autoplay playsinline muted></video><img id="photoboothFrame" src="assets/frame-photobooth-natal-nhkbp-2026.png" alt="Frame THE DAY NHKBP Purwakarta 2026"><img id="photoboothResult" alt="Hasil foto photobooth"><div class="photobooth-camera-placeholder" id="photoboothPlaceholder"><span>📸</span><b>Kamera belum aktif</b><small>Tekan Aktifkan Kamera untuk memulai</small></div></div>
+    <div class="photobooth-dialog-head"><div><span class="photobooth-info-kicker">NATAL NHKBP PURWAKARTA 2026</span><h2 id="digitalPhotoboothTitle">Photobooth Natal</h2></div><button class="photobooth-close" id="photoboothClose" type="button" aria-label="Tutup photobooth">×</button></div>
+    <p class="photobooth-help" id="photoboothHelp">Pilih warna frame, aktifkan kamera, lalu ambil 3 foto dengan hitung mundur 3 detik untuk setiap foto.</p>
+    <section class="photobooth-frame-picker" id="photoboothFramePicker" aria-label="Pilih warna frame">
+      <p class="photobooth-step-label">01 · PILIH FRAME</p>
+      <div class="photobooth-frame-options">
+        <button class="frame-choice is-selected" type="button" data-frame="white" aria-pressed="true"><span class="frame-swatch frame-swatch-white"><b>MERRY CHRISTMAS</b><small>NHKBP PURWAKARTA 2026</small></span><strong>White</strong><small>Putih elegan</small></button>
+        <button class="frame-choice" type="button" data-frame="blue" aria-pressed="false"><span class="frame-swatch frame-swatch-blue"><b>MERRY CHRISTMAS</b><small>NHKBP PURWAKARTA 2026</small></span><strong>Baby Blue</strong><small>Biru lembut</small></button>
+      </div>
+    </section>
+    <div class="photobooth-stage" id="photoboothStage" data-frame="white">
+      <video id="photoboothVideo" autoplay playsinline muted></video>
+      <div class="photobooth-live-overlay" aria-hidden="true"><span class="live-frame-top">MERRY CHRISTMAS</span><span class="live-frame-bottom">NHKBP PURWAKARTA 2026</span></div>
+      <div class="photobooth-countdown" id="photoboothCountdown" aria-live="assertive"></div>
+      <img id="photoboothResult" alt="Hasil foto photobooth tiga pose">
+      <div class="photobooth-camera-placeholder" id="photoboothPlaceholder"><span>📸</span><b>Kamera belum aktif</b><small>Pilih frame, lalu tekan Aktifkan Kamera</small></div>
+    </div>
+    <div class="photobooth-progress" id="photoboothProgress" hidden><span id="photoboothProgressText">Foto 0 dari 3</span><div class="photobooth-progress-track"><i id="photoboothProgressBar"></i></div></div>
     <div class="photobooth-error" id="photoboothError" role="alert"></div>
-    <div class="photobooth-controls"><button class="photobooth-btn secondary" id="photoboothStart" type="button">Aktifkan Kamera</button><button class="photobooth-btn secondary" id="photoboothSwitch" type="button" disabled>Ganti Kamera</button><button class="photobooth-btn primary" id="photoboothCapture" type="button" disabled>Ambil Foto</button><button class="photobooth-btn secondary" id="photoboothRetake" type="button" hidden>Foto Ulang</button><a class="photobooth-btn primary" id="photoboothDownload" download="Photobooth-Natal-NHKBP-2026.png" hidden>Download Foto</a></div>
+    <div class="photobooth-controls">
+      <button class="photobooth-btn secondary" id="photoboothStart" type="button">Aktifkan Kamera</button>
+      <button class="photobooth-btn secondary" id="photoboothSwitch" type="button" disabled>Ganti Kamera</button>
+      <button class="photobooth-btn primary" id="photoboothCapture" type="button" disabled>Mulai 3 Foto</button>
+      <button class="photobooth-btn secondary" id="photoboothRetake" type="button" hidden>Ulangi Foto</button>
+      <a class="photobooth-btn primary" id="photoboothDownload" download="Photobooth-Natal-NHKBP-Purwakarta-2026.png" hidden>Download Foto</a>
+    </div>
     <p class="photobooth-privacy">Foto diproses langsung di perangkat dan tidak diunggah ke server.</p>
   </div>
 </div>
